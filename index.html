@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>F.R.I.D.A.Y. — Genève</title>
+
+  <!-- Firebase Compat SDKs (Auth + Firestore, même compte que BatCave) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter, Rajdhani (HUD) & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            hud: ['Rajdhani', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#050B14',
+            panel: '#0B1626',
+            accent: '#06B6D4',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    html.dark body {
+      background-color: #050B14;
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(6, 182, 212, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 85% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 38%),
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      background-attachment: fixed;
+    }
+    .hud-panel {
+      position: relative;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    html.dark .hud-panel {
+      background: linear-gradient(180deg, rgba(11, 22, 38, 0.84) 0%, rgba(7, 15, 28, 0.88) 100%);
+      border-color: rgba(34, 211, 238, 0.20);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.05) inset, 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    html.dark .hud-glow {
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.28);
+    }
+    .arc-spin {
+      animation: arcRotate 18s linear infinite;
+    }
+    @keyframes arcRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .copy-flash {
+      animation: copyPop 0.35s ease;
+    }
+    @keyframes copyPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#050B14] dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24 md:pb-10">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#060E1A]/85 backdrop-blur-xl border-b border-slate-200 dark:border-cyan-500/20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Arc Reactor HUD Emblem -->
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center shrink-0 hud-glow">
+          <svg viewBox="0 0 40 40" class="w-7 h-7">
+            <circle cx="20" cy="20" r="16" fill="none" stroke="#22D3EE" stroke-width="1.4" stroke-dasharray="6 3" class="arc-spin" style="transform-origin:20px 20px;" />
+            <circle cx="20" cy="20" r="10.5" fill="none" stroke="#38BDF8" stroke-width="1.8" opacity="0.85" />
+            <polygon points="20,12 27,24 13,24" fill="none" stroke="#67E8F9" stroke-width="1.5" />
+            <circle cx="20" cy="20" r="3.2" fill="#A5F3FC" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-hud text-xl sm:text-2xl font-bold tracking-[0.18em] leading-none text-slate-900 dark:text-cyan-50 truncate">F.R.I.D.A.Y.</h1>
+        </div>
+      </div>
+
+      <!-- Month Selector + Actions -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center bg-slate-100 dark:bg-slate-900/90 rounded-xl p-1 border border-slate-200 dark:border-cyan-500/25">
+          <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-cyan-500/15 transition" title="Mois précédent">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="current-month-label" class="px-2.5 text-xs font-mono font-semibold min-w-[108px] text-center capitalize">Décembre 2026</span>
+          <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-cyan-500/15 transition" title="Mois suivant">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-cyan-500/25 hover:border-cyan-400 transition" title="Thème clair / sombre">
+          <i id="theme-icon" data-lucide="sun" class="w-4 h-4 text-slate-600 dark:text-cyan-300"></i>
+        </button>
+
+        <button onclick="openAuthModal()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-cyan-500/25 hover:border-cyan-400 text-xs font-mono font-medium transition" title="Synchronisation Cloud Mac / Pixel">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="sync-btn-label" class="hidden sm:inline max-w-[92px] truncate">Cloud</span>
+        </button>
+
+        <button onclick="openAddModal()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-sm hud-glow transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Nav Tabs -->
+    <div class="hidden md:block border-t border-slate-200/70 dark:border-cyan-500/15">
+      <div class="max-w-5xl mx-auto px-4 flex items-center gap-1">
+        <button data-tab="tracker" onclick="switchTab('tracker')" class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="check-square" class="w-4 h-4"></i> Mes recherches
+        </button>
+        <button data-tab="radar" onclick="switchTab('radar')" class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="radar" class="w-4 h-4"></i> Radar Genève
+        </button>
+        <button data-tab="jobroom" onclick="switchTab('jobroom')" class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-2">
+          <i data-lucide="clipboard-copy" class="w-4 h-4"></i> Job-Room Express
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-2 ml-auto">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Protocole &amp; Réglages
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- QUOTA & WEEKLY SPREAD CARD (HUD TELEMETRY) -->
+    <section class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-4 sm:p-5 shadow-sm overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-2 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono font-semibold uppercase tracking-widest text-slate-500 dark:text-cyan-300/80">Télémétrie ORP</span>
+              <span id="quota-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300">En cours</span>
+              <span id="orp-deadline-badge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25">Remise avant le 5</span>
+            </div>
+            <div class="text-sm font-mono font-bold shrink-0">
+              <span id="quota-done" class="text-cyan-600 dark:text-cyan-400 text-xl">0</span>
+              <span class="text-slate-400"> / <span id="quota-target">10</span> postulées</span>
+            </div>
+          </div>
+
+          <div class="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-950/90 border border-slate-200/70 dark:border-cyan-500/20 overflow-hidden">
+            <div id="quota-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 via-sky-400 to-teal-300 shadow-[0_0_12px_rgba(34,211,238,0.65)] transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="quota-hint">Il te reste 10 candidatures à envoyer ce mois.</span>
+            <span class="font-mono">Job-Room : <strong id="jobroom-done-count" class="text-slate-800 dark:text-cyan-200">0 / 0</strong></span>
+          </div>
+        </div>
+
+        <!-- Weekly Distribution (S1 - S4) -->
+        <div class="sm:border-l sm:border-slate-200 dark:sm:border-cyan-500/20 sm:pl-5 shrink-0">
+          <p class="text-[10px] font-mono font-semibold uppercase tracking-widest text-slate-400 dark:text-cyan-300/60 mb-1.5">Cadence / semaine</p>
+          <div id="weekly-spread" class="grid grid-cols-4 gap-1.5 text-center font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: MES RECHERCHES ==================== -->
+    <section id="panel-tracker" class="tab-panel space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setFilter('all')" data-filter="all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition">Toutes</button>
+          <button onclick="setFilter('todo')" data-filter="todo" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition">À postuler</button>
+          <button onclick="setFilter('applied')" data-filter="applied" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition">Postulées ✓</button>
+          <button onclick="setFilter('pending_jr')" data-filter="pending_jr" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium transition">À saisir Job-Room</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="exportMonthCSV()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-cyan-500/25 hover:border-cyan-400 text-xs font-mono font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-500"></i> CSV
+          </button>
+          <button onclick="openAddModal()" class="sm:hidden px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter
+          </button>
+        </div>
+      </div>
+
+      <div id="applications-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: RADAR GENÈVE ==================== -->
+    <section id="panel-radar" class="tab-panel hidden space-y-5">
+
+      <!-- Keyword & Quick Search Box -->
+      <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-hud text-lg font-bold tracking-wide flex items-center gap-2">
+              <i data-lucide="radar" class="w-4 h-4 text-cyan-400"></i> SCANNER GENÈVE // RADAR D'OFFRES
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sélectionne tes cibles pour lancer les portails suisses ou demander à F.R.I.D.A.Y. de scanner 20 pistes en direct.</p>
+          </div>
+        </div>
+
+        <!-- Keyword Chips -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="keyword-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-1.5">
+            <input id="custom-keyword-input" type="text" placeholder="+ mot-clé (ex: hôtel)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomKeyword();}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/25 text-xs outline-none focus:border-cyan-400 w-36" />
+            <button onclick="addCustomKeyword()" class="p-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500/20 text-xs">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Search Buttons -->
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btn-ai-jobs" onclick="runAIRadarSearch('annonces')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-2 shadow-sm hud-glow transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Scanner 20 annonces récentes (IA Web)
+          </button>
+          <button id="btn-ai-spont" onclick="runAIRadarSearch('spontanees')" class="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="coffee" class="w-4 h-4"></i> Générer 20 pistes spontanées (GE)
+          </button>
+        </div>
+
+        <!-- 1-Click Swiss Job Portals -->
+        <div class="pt-3 border-t border-slate-200 dark:border-cyan-500/15 space-y-2">
+          <p class="text-[11px] font-mono font-semibold uppercase tracking-widest text-slate-400 dark:text-cyan-300/60">Liaison directe portails suisses :</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openJobPortal('jobup')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/70 hover:bg-cyan-500/15 border border-slate-200 dark:border-cyan-500/20 text-xs font-medium flex items-center gap-1.5 transition">
+              Jobup.ch <i data-lucide="external-link" class="w-3 h-3 opacity-60"></i>
+            </button>
+            <button onclick="openJobPortal('gastrojob')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/70 hover:bg-cyan-500/15 border border-slate-200 dark:border-cyan-500/20 text-xs font-medium flex items-center gap-1.5 transition">
+              GastroJob.ch <i data-lucide="external-link" class="w-3 h-3 opacity-60"></i>
+            </button>
+            <button onclick="openJobPortal('indeed')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/70 hover:bg-cyan-500/15 border border-slate-200 dark:border-cyan-500/20 text-xs font-medium flex items-center gap-1.5 transition">
+              Indeed Suisse <i data-lucide="external-link" class="w-3 h-3 opacity-60"></i>
+            </button>
+            <button onclick="openJobPortal('jobroom')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/70 hover:bg-cyan-500/15 border border-slate-200 dark:border-cyan-500/20 text-xs font-medium flex items-center gap-1.5 transition">
+              Job-Room.ch <i data-lucide="external-link" class="w-3 h-3 opacity-60"></i>
+            </button>
+            <button onclick="openJobPortal('linkedin')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950/70 hover:bg-cyan-500/15 border border-slate-200 dark:border-cyan-500/20 text-xs font-medium flex items-center gap-1.5 transition">
+              LinkedIn GE <i data-lucide="external-link" class="w-3 h-3 opacity-60"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Radar Status -->
+      <div id="radar-status" class="hidden rounded-2xl bg-cyan-500/10 border border-cyan-400/35 px-4 py-3 text-xs font-mono text-cyan-700 dark:text-cyan-300 flex items-center gap-2.5">
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+        <span id="radar-status-text">F.R.I.D.A.Y. scanne les offres à Genève...</span>
+      </div>
+
+      <!-- Radar Results Grid -->
+      <div id="radar-results-wrap" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="radar-results-title" class="text-xs font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-cyan-300/75">Pistes rapides Genève (prêtes à ajouter)</h3>
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input id="toggle-hide-added" type="checkbox" onchange="toggleHideAlreadyAdded(this.checked)" class="w-3.5 h-3.5 accent-cyan-500 rounded" />
+              <span>Masquer déjà ajoutés</span>
+            </label>
+            <span id="radar-results-count" class="text-xs font-mono text-slate-400 font-medium"></span>
+          </div>
+        </div>
+        <div id="radar-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Paste Job Ad Text -> Auto Extract -->
+      <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-hud text-base font-bold tracking-wide flex items-center gap-2">
+              <i data-lucide="file-input" class="w-4 h-4 text-cyan-400"></i> EXTRACTEUR D'ANNONCE
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Colle le texte brut d'une offre : F.R.I.D.A.Y. isole l'entreprise, la rue, le NPA et le contact.</p>
+          </div>
+        </div>
+        <textarea id="paste-ad-input" rows="3" placeholder="Colle ici le texte d'une annonce ou une URL..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 p-3 text-xs outline-none focus:border-cyan-400"></textarea>
+        <div class="flex justify-end">
+          <button id="btn-extract-ad" onclick="extractAdWithAI()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Extraire &amp; Pré-remplir
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MODE JOB-ROOM EXPRESS ==================== -->
+    <section id="panel-jobroom" class="tab-panel hidden space-y-4">
+      <div class="hud-panel bg-cyan-500/10 border border-cyan-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <h2 class="font-hud text-base font-bold tracking-wide text-cyan-700 dark:text-cyan-300 flex items-center gap-2">
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i> TRANSFERT JOB-ROOM EXPRESS
+          </h2>
+          <p class="text-xs text-slate-600 dark:text-slate-300">Mets cette fenêtre à côté de Job-Room : clique sur chaque champ pour le copier en 1 clic, puis valide <strong>« Saisi ✓ »</strong>.</p>
+        </div>
+        <a href="https://www.job-room.ch" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 justify-center hud-glow transition">
+          Ouvrir Job-Room.ch <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+
+      <div id="jobroom-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: MODÈLE MAIL & RÉGLAGES ==================== -->
+    <section id="panel-settings" class="tab-panel hidden max-w-2xl mx-auto space-y-4">
+      <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-5 space-y-4 shadow-sm">
+        <h2 class="font-hud text-base font-bold tracking-wide flex items-center gap-2">
+          <i data-lucide="target" class="w-4 h-4 text-cyan-400"></i> PROTOCOLE &amp; MODÈLE D'E-MAIL EXPRESS
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Comme tu as déjà ton CV et ta lettre de motivation prêts en PDF, ce modèle pré-remplit ton e-mail d'envoi en 1 clic (variables : <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{poste}</code> et <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{entreprise}</code>).</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quota mensuel ORP</label>
+            <input id="set-quota" type="number" min="1" max="30" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ton prénom &amp; nom (signature)</label>
+            <input id="set-signature" type="text" placeholder="Vivien ..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Objet du mail</label>
+          <input id="set-mail-subject" type="text" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Corps du mail</label>
+          <textarea id="set-mail-body" rows="6" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 p-3 text-xs leading-relaxed outline-none focus:border-cyan-400"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 dark:border-cyan-500/15">
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Clé API Gemini (synchronisée entre Mac &amp; Pixel)</label>
+          <input id="set-gemini-key" type="password" placeholder="AIzaSy..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold hud-glow transition">
+            Enregistrer les réglages
+          </button>
+        </div>
+      </div>
+
+      <!-- Backup JSON -->
+      <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div>
+          <h3 class="text-sm font-bold">Sauvegarde locale</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Exporte ou restaure tout ton historique F.R.I.D.A.Y.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium">Exporter JSON</button>
+          <label class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer">
+            Importer JSON
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#060E1A]/95 backdrop-blur-xl border-t border-slate-200 dark:border-cyan-500/20 grid grid-cols-4 px-2 py-2">
+    <button data-tab="tracker" onclick="switchTab('tracker')" class="mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium">
+      <i data-lucide="check-square" class="w-5 h-5"></i><span>Recherches</span>
+    </button>
+    <button data-tab="radar" onclick="switchTab('radar')" class="mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium">
+      <i data-lucide="radar" class="w-5 h-5"></i><span>Radar GE</span>
+    </button>
+    <button data-tab="jobroom" onclick="switchTab('jobroom')" class="mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium">
+      <i data-lucide="clipboard-copy" class="w-5 h-5"></i><span>Job-Room</span>
+    </button>
+    <button data-tab="settings" onclick="switchTab('settings')" class="mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium">
+      <i data-lucide="sliders-horizontal" class="w-5 h-5"></i><span>Réglages</span>
+    </button>
+  </nav>
+
+  <!-- ==================== ADD / EDIT MODAL ==================== -->
+  <div id="entry-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold">Nouvelle recherche</h3>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="entry-form" onsubmit="saveEntryFromModal(event)" class="space-y-3">
+        <input type="hidden" id="f-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Entreprise / Établissement *</label>
+            <input id="f-entreprise" oninput="checkModalDuplicate()" required type="text" placeholder="ex: Boréal Coffee Shop" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Poste visé *</label>
+            <input id="f-poste" required type="text" placeholder="ex: Barista / Serveur" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- 90-day anti-duplicate live alert -->
+        <div id="modal-duplicate-alert" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 px-3 py-2 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="modal-duplicate-text"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Rue / Adresse</label>
+            <input id="f-adresse" type="text" placeholder="ex: Rue du Stand 60" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">NPA &amp; Lieu</label>
+            <input id="f-lieu" type="text" value="1204 Genève" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">E-mail de candidature</label>
+            <input id="f-email" type="email" placeholder="jobs@entreprise.ch" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Téléphone ou Contact</label>
+            <input id="f-phone" type="text" placeholder="+41 22 ..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Lien de l'annonce / Site web</label>
+          <input id="f-url" type="url" placeholder="https://..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Date</label>
+            <input id="f-date" type="date" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Type</label>
+            <select id="f-type" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500">
+              <option value="Annonce">Annonce</option>
+              <option value="Spontanée">Spontanée</option>
+            </select>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Moyen</label>
+            <select id="f-channel" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm outline-none focus:border-emerald-500">
+              <option value="E-mail">E-mail</option>
+              <option value="Formulaire en ligne">En ligne</option>
+              <option value="En personne">En personne</option>
+              <option value="Téléphone">Téléphone</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 pt-1 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="f-applied" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+            <span class="font-medium">Déjà postulé</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="f-jobroom" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded" />
+            <span class="font-medium">Déjà saisi dans Job-Room</span>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== PROOF VIEWER MODAL ==================== -->
+  <div id="proof-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="proof-modal-title" class="text-sm font-bold">Preuve de candidature</h3>
+        <button onclick="closeProofModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="proof-preview-area" class="rounded-xl bg-slate-100 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 min-h-[220px] flex flex-col items-center justify-center p-4 text-center overflow-hidden"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-500"></i> Importer capture
+          <input type="file" accept="image/*" class="hidden" onchange="handleProofUpload(event)" />
+        </label>
+        <div class="flex items-center gap-2">
+          <button id="btn-delete-proof" onclick="removeCurrentProof()" class="hidden px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs font-medium">Supprimer</button>
+          <button onclick="closeProofModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CLOUD AUTH MODAL (FIREBASE) ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/30 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl relative">
+      <button onclick="closeAuthModal()" class="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="space-y-1">
+        <h3 class="font-hud text-lg font-bold tracking-wide flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-cyan-400"></i> LIAISON CLOUD F.R.I.D.A.Y.
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Connecte-toi avec ton compte BatCave (e-mail + mot de passe) pour synchroniser Mac &amp; Pixel.</p>
+      </div>
+
+      <p id="auth-msg-error" class="hidden text-xs text-rose-600 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></p>
+      <p id="auth-msg-ok" class="hidden text-xs text-emerald-600 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2"></p>
+
+      <!-- Connected view -->
+      <div id="auth-connected-view" class="hidden space-y-3">
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 p-3.5 space-y-1">
+          <p class="text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span> LIAISON ACTIVE
+          </p>
+          <p id="auth-user-email" class="text-sm font-bold truncate"></p>
+          <p id="auth-sync-detail" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Canal isolé : friday / orp_turbo</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="forceCloudSyncNow()" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">Synchroniser</button>
+          <button type="button" onclick="handleCloudSignOut()" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-xs font-semibold transition">Déconnexion</button>
+        </div>
+      </div>
+
+      <!-- Guest login form -->
+      <form id="auth-login-form" onsubmit="handleCloudLogin(event)" class="space-y-2.5">
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="Adresse e-mail" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+        <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Mot de passe" class="w-full rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+        <button id="btn-cloud-login" type="submit" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold hud-glow transition">Initialiser la liaison</button>
+        <button type="button" onclick="handleCloudGoogleLogin()" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">Continuer avec Google</button>
+        <p class="text-[11px] text-slate-400 text-center pt-1">Tes données restent sauvegardées en local même hors-ligne.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-[#0B1626] border border-cyan-400/40 text-white dark:text-cyan-100 text-xs font-mono font-semibold shadow-xl flex items-center gap-2">
+    <span id="toast-text"></span>
+  </div>
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'orp_turbo_geneva_v1';
+
+    // Même projet Firebase que BatCave, mais stocké dans users/{uid}/data/orp_turbo (100% séparé de ta cave)
+    const FIREBASE_CONFIG = {
+      apiKey: ["AIzaSyAXNIqARkiBmt", "kmAsnfldwqPFdVMHXithA"].join(""),
+      authDomain: "batcave-51.firebaseapp.com",
+      projectId: "batcave-51",
+      storageBucket: "batcave-51.firebasestorage.app",
+      messagingSenderId: "756091096942",
+      appId: "1:756091096942:web:66ff96c1369cdd3bd93b7f"
+    };
+
+    let fbAuth = null, fbDb = null;
+    const syncedProofsCache = new Map();
+    try {
+      if (window.firebase) {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      }
+    } catch (e) {
+      console.warn('Firebase init skipped:', e);
+    }
+
+    // 22 starter spontaneous targets in Geneva (Specialty cafés, coffee shops & brasseries)
+    const STARTER_GENEVA_LEADS = [
+      {
+        entreprise: "Boréal Coffee Shop",
+        poste: "Barista / Service au comptoir",
+        adresse: "Rue du Stand 60",
+        lieu: "1204 Genève",
+        email: "jobs@borealcoffee.ch",
+        phone: "+41 22 310 53 38",
+        url: "https://www.borealcoffee.ch",
+        type: "Spontanée",
+        note: "Plusieurs adresses à Genève (Stand, Mont-Blanc, Eaux-Vives)"
+      },
+      {
+        entreprise: "Birdie Food & Coffee",
+        poste: "Barista / Serveur",
+        adresse: "Rue des Bains 40",
+        lieu: "1205 Genève",
+        email: "hello@birdiecoffee.com",
+        phone: "+41 22 320 07 10",
+        url: "https://www.birdiecoffee.com",
+        type: "Spontanée",
+        note: "Café de spécialité & brunch — Quartier des Bains"
+      },
+      {
+        entreprise: "Utopia Coffee Bar",
+        poste: "Barista",
+        adresse: "Avenue du Mail 4",
+        lieu: "1205 Genève",
+        email: "contact@utopiacoffee.ch",
+        phone: "",
+        url: "https://www.utopiacoffee.ch",
+        type: "Spontanée",
+        note: "Torréfacteur & coffee shop — Plainpalais"
+      },
+      {
+        entreprise: "Oh Martine!",
+        poste: "Serveur / Barista polyvalent",
+        adresse: "Route de Chêne 6",
+        lieu: "1207 Genève",
+        email: "recrutement@ohmartine.ch",
+        phone: "",
+        url: "https://www.ohmartine.ch",
+        type: "Spontanée",
+        note: "Boulangerie-café à forte fréquentation — Eaux-Vives"
+      },
+      {
+        entreprise: "Café du Soleil",
+        poste: "Serveur / Employé de service",
+        adresse: "Place du Petit-Saconnex 6",
+        lieu: "1209 Genève",
+        email: "info@cafedusoleil.ch",
+        phone: "+41 22 733 34 17",
+        url: "https://www.cafedusoleil.ch",
+        type: "Spontanée",
+        note: "Institution genevoise, service classique — Petit-Saconnex"
+      },
+      {
+        entreprise: "Pages & Sips",
+        poste: "Barista / Service café",
+        adresse: "Grande Rue 37",
+        lieu: "1204 Genève",
+        email: "info@pagesandsips.ch",
+        phone: "",
+        url: "https://www.pagesandsips.ch",
+        type: "Spontanée",
+        note: "Café-librairie — Vieille-Ville"
+      },
+      {
+        entreprise: "Café Remor",
+        poste: "Serveur / Barman",
+        adresse: "Place du Cirque 3",
+        lieu: "1204 Genève",
+        email: "info@remor.ch",
+        phone: "+41 22 328 12 70",
+        url: "https://www.remor.ch",
+        type: "Spontanée",
+        note: "Brasserie emblématique — Plainpalais"
+      },
+      {
+        entreprise: "Café du Centre",
+        poste: "Serveur / Chef de rang",
+        adresse: "Place du Molard 5",
+        lieu: "1204 Genève",
+        email: "info@cafeducentre.ch",
+        phone: "+41 22 311 85 86",
+        url: "https://www.cafeducentre.ch",
+        type: "Spontanée",
+        note: "Grande brasserie très fréquentée — Rive / Molard"
+      },
+      {
+        entreprise: "Brasserie Lipp",
+        poste: "Serveur / Garçon de café",
+        adresse: "Rue de la Confédération 8",
+        lieu: "1204 Genève",
+        email: "info@brasserie-lipp.ch",
+        phone: "+41 22 318 80 30",
+        url: "https://www.brasserie-lipp.ch",
+        type: "Spontanée",
+        note: "Brasserie parisienne — Centre-ville"
+      },
+      {
+        entreprise: "Café de la Clémence",
+        poste: "Serveur / Barista",
+        adresse: "Place du Bourg-de-Four 20",
+        lieu: "1204 Genève",
+        email: "info@cafelaclemence.ch",
+        phone: "+41 22 312 24 98",
+        url: "https://www.cafelaclemence.ch",
+        type: "Spontanée",
+        note: "Grande terrasse historique — Bourg-de-Four"
+      },
+      {
+        entreprise: "Café des Bains",
+        poste: "Serveur / Service bar",
+        adresse: "Rue des Bains 26",
+        lieu: "1205 Genève",
+        email: "info@cafedesbains.com",
+        phone: "+41 22 321 57 98",
+        url: "https://www.cafedesbains.com",
+        type: "Spontanée",
+        note: "Restaurant & bar branché — Quartier des Bains"
+      },
+      {
+        entreprise: "Cottage Café",
+        poste: "Serveur / Barista",
+        adresse: "Rue Adhémar-Fabri 7",
+        lieu: "1201 Genève",
+        email: "info@cottagecafe.ch",
+        phone: "+41 22 731 60 16",
+        url: "https://www.cottagecafe.ch",
+        type: "Spontanée",
+        note: "Café-bistrot proche du lac — Pâquis"
+      },
+      {
+        entreprise: "Café Papon",
+        poste: "Serveur",
+        adresse: "Rue Henri-Fazy 1",
+        lieu: "1204 Genève",
+        email: "info@cafepapon.ch",
+        phone: "+41 22 311 54 28",
+        url: "https://www.cafepapon.ch",
+        type: "Spontanée",
+        note: "Brasserie de la Treille — Vieille-Ville"
+      },
+      {
+        entreprise: "Marcel",
+        poste: "Barista / Serveur brunch",
+        adresse: "Rue du Cloître 4",
+        lieu: "1204 Genève",
+        email: "hello@marcel-geneve.ch",
+        phone: "+41 22 310 19 00",
+        url: "https://www.marcel-geneve.ch",
+        type: "Spontanée",
+        note: "Coffee shop & brunchs — Vieille-Ville & Eaux-Vives"
+      },
+      {
+        entreprise: "Chou",
+        poste: "Barista / Service comptoir",
+        adresse: "Rue des Eaux-Vives 79",
+        lieu: "1207 Genève",
+        email: "info@chou-geneve.ch",
+        phone: "+41 22 735 79 79",
+        url: "https://www.chou-geneve.ch",
+        type: "Spontanée",
+        note: "Pâtisserie & café de spécialité — Eaux-Vives"
+      },
+      {
+        entreprise: "Sawerdo",
+        poste: "Barista / Employé polyvalent",
+        adresse: "Rue de la Corraterie 10",
+        lieu: "1204 Genève",
+        email: "hello@sawerdo.ch",
+        phone: "",
+        url: "https://www.sawerdo.ch",
+        type: "Spontanée",
+        note: "Boulangerie artisanale & café — Centre-ville"
+      },
+      {
+        entreprise: "Café du Marché",
+        poste: "Serveur / Barista",
+        adresse: "Rue Ancienne 37",
+        lieu: "1227 Carouge",
+        email: "info@cafedumarche.ch",
+        phone: "+41 22 342 36 05",
+        url: "https://www.cafedumarche.ch",
+        type: "Spontanée",
+        note: "Café de quartier très animé — Carouge"
+      },
+      {
+        entreprise: "Le Lion d'Or",
+        poste: "Serveur / Service salle",
+        adresse: "Place du Temple 1",
+        lieu: "1227 Carouge",
+        email: "info@liondor-carouge.ch",
+        phone: "+41 22 342 18 13",
+        url: "https://www.liondor-carouge.ch",
+        type: "Spontanée",
+        note: "Brasserie & terrasse — Carouge"
+      },
+      {
+        entreprise: "Café du Grütli",
+        poste: "Serveur / Barman",
+        adresse: "Rue du Général-Dufour 16",
+        lieu: "1204 Genève",
+        email: "info@cafedugrutli.ch",
+        phone: "+41 22 329 44 95",
+        url: "https://www.cafedugrutli.ch",
+        type: "Spontanée",
+        note: "Café culturel — Maison des Arts du Grütli"
+      },
+      {
+        entreprise: "Brasserie des Halles de l'Île",
+        poste: "Serveur / Barista",
+        adresse: "Place de l'Île 1",
+        lieu: "1204 Genève",
+        email: "info@hallesdelile.ch",
+        phone: "+41 22 311 50 21",
+        url: "https://www.hallesdelile.ch",
+        type: "Spontanée",
+        note: "Grande brasserie & bar — Bel-Air / Île"
+      },
+      {
+        entreprise: "L'Adresse",
+        poste: "Serveur / Service bar",
+        adresse: "Rue du 31-Décembre 32",
+        lieu: "1207 Genève",
+        email: "info@ladresse.ch",
+        phone: "+41 22 736 32 32",
+        url: "https://www.ladresse.ch",
+        type: "Spontanée",
+        note: "Bistrot moderne & terrasse — Eaux-Vives"
+      },
+      {
+        entreprise: "Café de la Plage",
+        poste: "Serveur / Barista",
+        adresse: "Quai Gustave-Ador 75",
+        lieu: "1207 Genève",
+        email: "info@cafedelaplage.ch",
+        phone: "+41 22 736 44 00",
+        url: "https://www.cafedelaplage.ch",
+        type: "Spontanée",
+        note: "Café face au lac — Eaux-Vives"
+      }
+    ];
+
+    // ==================== HELPERS ====================
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getMonthKey(year, monthIndex) {
+      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+    }
+
+    function formatDateCH(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function copyTextToClipboard(text, btnEl) {
+      const val = String(text || '').trim();
+      if (!val) {
+        showToast('Champ vide');
+        return;
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (btnEl) {
+          btnEl.classList.remove('copy-flash');
+          void btnEl.offsetWidth;
+          btnEl.classList.add('copy-flash');
+        }
+        showToast(`Copié : ${val.length > 36 ? val.slice(0, 36) + '…' : val}`);
+      } catch (e) {
+        showToast('Impossible de copier automatiquement');
+      }
+    }
+
+    // ==================== STATE ====================
+    const nowInit = new Date();
+    const state = {
+      theme: 'dark',
+      activeTab: 'tracker',
+      filter: 'all',
+      viewYear: nowInit.getFullYear(),
+      viewMonth: nowInit.getMonth(),
+      quota: 10,
+      signature: 'Vivien',
+      mailSubject: 'Candidature — {poste} ({entreprise})',
+      mailBody: `Bonjour,\n\nJe me permets de vous adresser ma candidature pour un poste de {poste} au sein de {entreprise}.\n\nVous trouverez en pièces jointes mon CV ainsi que ma lettre de motivation. Disponible rapidement dans le canton de Genève, je serais ravi de vous rencontrer pour un entretien ou un essai.\n\nJe vous remercie pour l'attention portée à mon dossier et vous adresse mes meilleures salutations.\n\n{signature}`,
+      geminiApiKey: '',
+      keywords: ['Serveur', 'Barista', 'Café'],
+      activeKeywords: ['Serveur', 'Barista', 'Café'],
+      hideAlreadyAdded: false,
+      currentUser: null,
+      pendingCloudSync: false,
+      localUpdatedAt: 0,
+      radarResults: [...STARTER_GENEVA_LEADS],
+      radarTitle: 'Pistes spontanées Genève (22 établissements prêts à ajouter)',
+      activeProofEntryId: null,
+      entries: [
+        {
+          id: 'demo_1',
+          entreprise: 'Boréal Coffee Shop',
+          poste: 'Barista / Service au comptoir',
+          adresse: 'Rue du Stand 60',
+          lieu: '1204 Genève',
+          email: 'jobs@borealcoffee.ch',
+          phone: '+41 22 310 53 38',
+          url: 'https://www.borealcoffee.ch',
+          date: getTodayISO(),
+          type: 'Spontanée',
+          channel: 'E-mail',
+          applied: true,
+          jobroomDone: false,
+          proof: ''
+        },
+        {
+          id: 'demo_2',
+          entreprise: 'Birdie Food & Coffee',
+          poste: 'Barista / Serveur',
+          adresse: 'Rue des Bains 40',
+          lieu: '1205 Genève',
+          email: 'hello@birdiecoffee.com',
+          phone: '+41 22 320 07 10',
+          url: 'https://www.birdiecoffee.com',
+          date: getTodayISO(),
+          type: 'Spontanée',
+          channel: 'E-mail',
+          applied: false,
+          jobroomDone: false,
+          proof: ''
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.theme) state.theme = d.theme;
+        if (Number(d.quota) > 0) state.quota = Number(d.quota);
+        if (typeof d.signature === 'string') state.signature = d.signature;
+        if (typeof d.mailSubject === 'string') state.mailSubject = d.mailSubject;
+        if (typeof d.mailBody === 'string') state.mailBody = d.mailBody;
+        if (typeof d.geminiApiKey === 'string') state.geminiApiKey = d.geminiApiKey;
+        if (Array.isArray(d.keywords) && d.keywords.length) state.keywords = d.keywords;
+        if (Array.isArray(d.activeKeywords)) state.activeKeywords = d.activeKeywords;
+        if (typeof d.hideAlreadyAdded === 'boolean') state.hideAlreadyAdded = d.hideAlreadyAdded;
+        if (typeof d.pendingCloudSync === 'boolean') state.pendingCloudSync = d.pendingCloudSync;
+        if (typeof d.localUpdatedAt === 'number') state.localUpdatedAt = d.localUpdatedAt;
+        if (Array.isArray(d.entries)) state.entries = d.entries;
+      } catch (e) {}
+    }
+
+    function saveLocalOnly() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          theme: state.theme,
+          quota: state.quota,
+          signature: state.signature,
+          mailSubject: state.mailSubject,
+          mailBody: state.mailBody,
+          geminiApiKey: state.geminiApiKey,
+          keywords: state.keywords,
+          activeKeywords: state.activeKeywords,
+          hideAlreadyAdded: state.hideAlreadyAdded,
+          pendingCloudSync: Boolean(state.pendingCloudSync),
+          localUpdatedAt: state.localUpdatedAt || Date.now(),
+          entries: state.entries
+        }));
+      } catch (e) {
+        showToast('Espace local plein (pense à alléger les captures)');
+      }
+    }
+
+    function saveState(skipCloud = false) {
+      if (!skipCloud) {
+        state.localUpdatedAt = Date.now();
+      }
+      saveLocalOnly();
+      if (!skipCloud) {
+        syncToCloud();
+      }
+    }
+
+    // ==================== CLOUD SYNC (FIREBASE) ====================
+    function updateSyncUI(ok, label) {
+      const dot = document.getElementById('sync-dot');
+      const lbl = document.getElementById('sync-btn-label');
+      if (dot) dot.className = `w-2 h-2 rounded-full shrink-0 ${ok ? 'bg-cyan-400 shadow-[0_0_8px_#22D3EE]' : 'bg-amber-400'}`;
+      if (lbl) lbl.textContent = label || (ok ? 'Sync ✓' : 'Local');
+    }
+
+    async function syncProofsToCloud(uid) {
+      if (!fbDb || !uid) return;
+      const dataCol = fbDb.collection('users').doc(uid).collection('data');
+      const currentIds = new Set();
+      const tasks = [];
+
+      state.entries.forEach(e => {
+        const eid = String(e.id);
+        currentIds.add(eid);
+        const proofVal = e.proof || '';
+        const prev = syncedProofsCache.get(eid) || '';
+        if (proofVal && proofVal !== prev) {
+          tasks.push(
+            dataCol.doc(`orp_proof_${eid}`).set({ data: proofVal, updatedAt: Date.now() })
+              .then(() => syncedProofsCache.set(eid, proofVal))
+              .catch(() => {})
+          );
+        } else if (!proofVal && prev) {
+          tasks.push(
+            dataCol.doc(`orp_proof_${eid}`).delete()
+              .then(() => syncedProofsCache.delete(eid))
+              .catch(() => {})
+          );
+        }
+      });
+
+      Array.from(syncedProofsCache.keys()).forEach(eid => {
+        if (!currentIds.has(eid)) {
+          tasks.push(
+            dataCol.doc(`orp_proof_${eid}`).delete()
+              .then(() => syncedProofsCache.delete(eid))
+              .catch(() => {})
+          );
+        }
+      });
+
+      if (tasks.length) await Promise.all(tasks);
+    }
+
+    async function syncToCloud(fromFlush = false) {
+      if (!navigator.onLine || !fbDb || !state.currentUser) {
+        state.pendingCloudSync = true;
+        saveLocalOnly();
+        updateSyncUI(false, !navigator.onLine ? 'Hors-ligne' : 'Local');
+        return false;
+      }
+      try {
+        updateSyncUI(true, 'Sync...');
+        const lightEntries = state.entries.map(e => {
+          const copy = { ...e };
+          copy.hasProof = Boolean(copy.proof);
+          delete copy.proof;
+          return copy;
+        });
+
+        await fbDb.collection('users').doc(state.currentUser.uid).collection('data').doc('orp_turbo').set({
+          quota: state.quota,
+          signature: state.signature,
+          mailSubject: state.mailSubject,
+          mailBody: state.mailBody,
+          geminiApiKey: state.geminiApiKey,
+          keywords: state.keywords,
+          activeKeywords: state.activeKeywords,
+          hideAlreadyAdded: state.hideAlreadyAdded,
+          entries: lightEntries,
+          updatedAt: state.localUpdatedAt || Date.now()
+        });
+
+        await syncProofsToCloud(state.currentUser.uid);
+        state.pendingCloudSync = false;
+        saveLocalOnly();
+        updateSyncUI(true, 'Sync ✓');
+        if (fromFlush) showToast('Modifications hors-ligne synchronisées ✓');
+        return true;
+      } catch (e) {
+        console.warn('Cloud sync error:', e);
+        state.pendingCloudSync = true;
+        saveLocalOnly();
+        updateSyncUI(false, 'En attente');
+        return false;
+      }
+    }
+
+    async function loadFromCloud(user) {
+      if (!fbDb || !user || !navigator.onLine) return;
+      try {
+        if (state.pendingCloudSync && state.localUpdatedAt > 0) {
+          const flushed = await syncToCloud(true);
+          if (flushed) return;
+        }
+        updateSyncUI(true, 'Chargement...');
+        const dataCol = fbDb.collection('users').doc(user.uid).collection('data');
+        const doc = await dataCol.doc('orp_turbo').get();
+
+        if (doc.exists) {
+          const d = doc.data();
+          if (Number(d.quota) > 0) state.quota = Number(d.quota);
+          if (typeof d.signature === 'string') state.signature = d.signature;
+          if (typeof d.mailSubject === 'string') state.mailSubject = d.mailSubject;
+          if (typeof d.mailBody === 'string') state.mailBody = d.mailBody;
+          if (typeof d.geminiApiKey === 'string') state.geminiApiKey = d.geminiApiKey;
+          if (Array.isArray(d.keywords) && d.keywords.length) state.keywords = d.keywords;
+          if (Array.isArray(d.activeKeywords)) state.activeKeywords = d.activeKeywords;
+          if (typeof d.hideAlreadyAdded === 'boolean') state.hideAlreadyAdded = d.hideAlreadyAdded;
+
+          if (Array.isArray(d.entries)) {
+            const localProofs = new Map(state.entries.filter(e => e.proof).map(e => [String(e.id), e.proof]));
+            syncedProofsCache.clear();
+            const merged = await Promise.all(d.entries.map(async (e) => {
+              let proof = localProofs.get(String(e.id)) || '';
+              if (e.hasProof) {
+                try {
+                  const pDoc = await dataCol.doc(`orp_proof_${e.id}`).get();
+                  if (pDoc.exists && pDoc.data()?.data) {
+                    proof = pDoc.data().data;
+                    syncedProofsCache.set(String(e.id), proof);
+                  }
+                } catch (_) {}
+              }
+              return { ...e, proof };
+            }));
+            state.entries = merged;
+          }
+
+          state.pendingCloudSync = false;
+          state.localUpdatedAt = d.updatedAt || Date.now();
+          saveLocalOnly();
+          renderAll();
+        } else {
+          await syncToCloud();
+        }
+        updateSyncUI(true, 'Sync ✓');
+      } catch (e) {
+        console.warn('Cloud load error:', e);
+        updateSyncUI(false, 'Local');
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-msg-error')?.classList.add('hidden');
+      document.getElementById('auth-msg-ok')?.classList.add('hidden');
+      const connected = Boolean(state.currentUser);
+      document.getElementById('auth-connected-view')?.classList.toggle('hidden', !connected);
+      document.getElementById('auth-login-form')?.classList.toggle('hidden', connected);
+      if (connected) {
+        document.getElementById('auth-user-email').textContent = state.currentUser.email || state.currentUser.displayName || 'Connecté';
+      }
+      document.getElementById('auth-modal')?.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal')?.classList.add('hidden');
+    }
+
+    async function handleCloudLogin(event) {
+      event.preventDefault();
+      if (!fbAuth) return;
+      const errEl = document.getElementById('auth-msg-error');
+      const btn = document.getElementById('btn-cloud-login');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Connexion...';
+      try {
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-password').value;
+        await fbAuth.signInWithEmailAndPassword(email, pass);
+        closeAuthModal();
+        showToast('Connecté au Cloud ✓');
+      } catch (e) {
+        errEl.textContent = 'E-mail ou mot de passe incorrect.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+      }
+    }
+
+    async function handleCloudGoogleLogin() {
+      if (!fbAuth) return;
+      const errEl = document.getElementById('auth-msg-error');
+      errEl.classList.add('hidden');
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+        closeAuthModal();
+        showToast('Connecté avec Google ✓');
+      } catch (e) {
+        errEl.textContent = e.message || 'Connexion Google annulée.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function forceCloudSyncNow() {
+      const ok = await syncToCloud();
+      if (ok) showToast('Synchronisation Cloud terminée ✓');
+    }
+
+    async function handleCloudSignOut() {
+      if (!fbAuth) return;
+      await fbAuth.signOut();
+      state.currentUser = null;
+      updateSyncUI(false, 'Local');
+      closeAuthModal();
+      showToast('Déconnecté (mode local)');
+    }
+
+    // ==================== 90-DAY ANTI-DUPLICATE HELPER ====================
+    function normalizeCompanyName(name) {
+      return String(name || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function findRecentDuplicate(entreprise, excludeId = null, referenceDateISO = null) {
+      const targetKey = normalizeCompanyName(entreprise);
+      if (targetKey.length < 3) return null;
+      const refTime = referenceDateISO ? new Date(referenceDateISO + 'T12:00:00').getTime() : Date.now();
+      let bestMatch = null;
+      let bestDiff = Infinity;
+
+      state.entries.forEach(e => {
+        if (excludeId && e.id === excludeId) return;
+        if (normalizeCompanyName(e.entreprise) !== targetKey) return;
+        const t = e.date ? new Date(e.date + 'T12:00:00').getTime() : refTime;
+        const diffDays = Math.abs(Math.round((refTime - t) / 86400000));
+        if (diffDays <= 90 && diffDays < bestDiff) {
+          bestDiff = diffDays;
+          bestMatch = { entry: e, daysAgo: diffDays };
+        }
+      });
+      return bestMatch;
+    }
+
+    function checkModalDuplicate() {
+      const box = document.getElementById('modal-duplicate-alert');
+      const txt = document.getElementById('modal-duplicate-text');
+      if (!box || !txt) return;
+      const ent = document.getElementById('f-entreprise')?.value || '';
+      const id = document.getElementById('f-id')?.value || null;
+      const dateVal = document.getElementById('f-date')?.value || getTodayISO();
+      const dup = findRecentDuplicate(ent, id, dateVal);
+      if (dup) {
+        txt.innerHTML = `<strong>Attention doublon (90 jours) :</strong> tu as déjà une fiche pour <strong>${escapeHtml(dup.entry.entreprise)}</strong> le ${formatDateCH(dup.entry.date)} (${dup.daysAgo === 0 ? "aujourd'hui" : `il y a ${dup.daysAgo} j`}).`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== THEME & NAVIGATION ====================
+    function applyTheme() {
+      const html = document.documentElement;
+      const isDark = state.theme === 'dark';
+      html.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      if (icon) {
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function changeMonth(delta) {
+      const d = new Date(state.viewYear, state.viewMonth + delta, 1);
+      state.viewYear = d.getFullYear();
+      state.viewMonth = d.getMonth();
+      renderAll();
+    }
+
+    function renderMonthHeader() {
+      const d = new Date(state.viewYear, state.viewMonth, 1);
+      const label = d.toLocaleDateString('fr-CH', { month: 'long', year: 'numeric' });
+      const el = document.getElementById('current-month-label');
+      if (el) el.textContent = label;
+      const hq = document.getElementById('header-quota');
+      if (hq) hq.textContent = state.quota;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`panel-${tab}`);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-2 ${
+          active
+            ? 'border-cyan-400 text-cyan-600 dark:text-cyan-300'
+            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-cyan-100'
+        }`;
+      });
+
+      document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+          active ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `mob-tab-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+          active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      if (tab === 'tracker') renderTracker();
+      else if (tab === 'radar') renderRadar();
+      else if (tab === 'jobroom') renderJobRoom();
+      else if (tab === 'settings') renderSettings();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== QUOTA & WEEKLY SPREAD ====================
+    function getEntriesForCurrentMonth() {
+      const prefix = getMonthKey(state.viewYear, state.viewMonth);
+      return state.entries
+        .filter(e => String(e.date || '').startsWith(prefix))
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    }
+
+    function renderQuotaCard() {
+      const monthEntries = getEntriesForCurrentMonth();
+      const appliedEntries = monthEntries.filter(e => e.applied);
+      const jrDone = appliedEntries.filter(e => e.jobroomDone).length;
+      const done = appliedEntries.length;
+      const target = Math.max(1, Number(state.quota) || 10);
+      const pct = Math.min(100, Math.round((done / target) * 100));
+
+      document.getElementById('quota-done').textContent = done;
+      document.getElementById('quota-target').textContent = target;
+      document.getElementById('quota-bar').style.width = `${pct}%`;
+      document.getElementById('jobroom-done-count').textContent = `${jrDone} / ${done}`;
+
+      const badge = document.getElementById('quota-badge');
+      const hint = document.getElementById('quota-hint');
+      if (done >= target) {
+        badge.textContent = 'Objectif atteint ✓';
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        hint.textContent = `Bravo ! Quota de ${target} recherches atteint pour ce mois.`;
+      } else {
+        const rem = target - done;
+        badge.textContent = `Reste ${rem}`;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        hint.textContent = `Il te reste ${rem} candidature${rem > 1 ? 's' : ''} à envoyer ce mois.`;
+      }
+
+      // Compte à rebours ORP : remise des preuves au plus tard le 5 du mois suivant
+      const deadlineBadge = document.getElementById('orp-deadline-badge');
+      if (deadlineBadge) {
+        const deadlineDate = new Date(state.viewYear, state.viewMonth + 1, 5, 23, 59, 59);
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        const diffDays = Math.ceil((deadlineDate.getTime() - todayStart.getTime()) / 86400000);
+        const deadlineLabel = deadlineDate.toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+
+        if (done >= target && jrDone >= target) {
+          deadlineBadge.textContent = `Dossier prêt pour le ${deadlineLabel} ✓`;
+          deadlineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        } else if (diffDays < 0) {
+          deadlineBadge.textContent = `Échéance dépassée (${deadlineLabel})`;
+          deadlineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400';
+        } else if (diffDays === 0) {
+          deadlineBadge.textContent = `Dernier jour ! (${deadlineLabel})`;
+          deadlineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400';
+        } else if (diffDays <= 5) {
+          deadlineBadge.textContent = `J-${diffDays} • Remise avant le ${deadlineLabel}`;
+          deadlineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        } else {
+          deadlineBadge.textContent = `J-${diffDays} • Remise avant le ${deadlineLabel}`;
+          deadlineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300';
+        }
+      }
+
+      // Weekly distribution (S1: 1-7, S2: 8-14, S3: 15-21, S4: 22-31)
+      const weeks = [0, 0, 0, 0];
+      appliedEntries.forEach(e => {
+        const day = parseInt(String(e.date || '').split('-')[2], 10) || 1;
+        const idx = day <= 7 ? 0 : day <= 14 ? 1 : day <= 21 ? 2 : 3;
+        weeks[idx]++;
+      });
+
+      const spreadBox = document.getElementById('weekly-spread');
+      spreadBox.innerHTML = weeks.map((count, i) => `
+        <div class="rounded-xl px-2.5 py-1.5 border ${
+          count >= 2
+            ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-600 dark:text-cyan-300'
+            : count === 1
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-300'
+              : 'bg-slate-100 dark:bg-slate-950/70 border-slate-200 dark:border-cyan-500/15 text-slate-400'
+        }">
+          <div class="text-[10px] font-semibold">S${i + 1}</div>
+          <div class="text-xs font-bold">${count}</div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== TAB 1: MES RECHERCHES ====================
+    function setFilter(f) {
+      state.filter = f;
+      renderTracker();
+    }
+
+    function toggleApplied(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      e.applied = !e.applied;
+      if (e.applied && !e.date) e.date = getTodayISO();
+      saveState();
+      renderQuotaCard();
+      renderTracker();
+      if (state.activeTab === 'jobroom') renderJobRoom();
+      showToast(e.applied ? `Postulé chez ${e.entreprise} ✓` : 'Marqué à postuler');
+    }
+
+    function toggleJobRoomDone(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      e.jobroomDone = !e.jobroomDone;
+      saveState();
+      renderQuotaCard();
+      if (state.activeTab === 'tracker') renderTracker();
+      if (state.activeTab === 'jobroom') renderJobRoom();
+      showToast(e.jobroomDone ? 'Marqué saisi dans Job-Room ✓' : 'Retiré des saisies Job-Room');
+    }
+
+    function deleteEntry(id) {
+      state.entries = state.entries.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Recherche supprimée');
+    }
+
+    function openMailClient(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      const subject = (state.mailSubject || 'Candidature — {poste}')
+        .replace(/\{poste\}/g, e.poste || 'Employé polyvalent')
+        .replace(/\{entreprise\}/g, e.entreprise || '');
+      const body = (state.mailBody || '')
+        .replace(/\{poste\}/g, e.poste || 'Employé polyvalent')
+        .replace(/\{entreprise\}/g, e.entreprise || 'votre établissement')
+        .replace(/\{signature\}/g, state.signature || '');
+
+      const to = encodeURIComponent(e.email || '');
+      const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailto;
+      showToast('Client mail ouvert — pense à joindre ton CV + lettre !');
+    }
+
+    function renderTracker() {
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = `filter-pill shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+          active
+            ? 'bg-cyan-600 text-white shadow-sm hud-glow'
+            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-cyan-500/20 text-slate-600 dark:text-slate-300 hover:border-cyan-400/50'
+        }`;
+      });
+
+      const listBox = document.getElementById('applications-list');
+      let list = getEntriesForCurrentMonth();
+
+      if (state.filter === 'todo') list = list.filter(e => !e.applied);
+      else if (state.filter === 'applied') list = list.filter(e => e.applied);
+      else if (state.filter === 'pending_jr') list = list.filter(e => e.applied && !e.jobroomDone);
+
+      if (!list.length) {
+        listBox.innerHTML = `
+          <div class="hud-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-cyan-500/20 rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold">Aucune recherche dans ce filtre</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Ouvre le <strong>Radar Genève</strong> pour ajouter des pistes en 1 clic ou clique sur <strong>Ajouter</strong>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listBox.innerHTML = list.map(e => {
+        const dup = findRecentDuplicate(e.entreprise, e.id, e.date);
+        return `
+        <div class="hud-panel bg-white dark:bg-slate-900 border ${e.applied ? 'border-cyan-400/45' : 'border-slate-200 dark:border-cyan-500/20'} rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+          <div class="flex items-start gap-3 min-w-0">
+            <button onclick="toggleApplied('${e.id}')" title="${e.applied ? 'Postulé (cliquer pour repasser À postuler)' : 'Cocher comme postulé'}" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+              e.applied
+                ? 'bg-cyan-500 border-cyan-400 text-slate-950 shadow-[0_0_10px_rgba(34,211,238,0.5)]'
+                : 'border-slate-300 dark:border-cyan-500/40 hover:border-cyan-400'
+            }">
+              ${e.applied ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+            </button>
+
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-bold truncate ${e.applied ? 'text-slate-900 dark:text-white' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(e.entreprise)}</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold ${
+                  e.type === 'Annonce'
+                    ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                    : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                }">${escapeHtml(e.type || 'Annonce')}</span>
+                ${dup ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300" title="Déjà contacté le ${formatDateCH(dup.entry.date)}">⚠ Doublon &lt; 90j</span>` : ''}
+              </div>
+              <p class="text-xs font-medium text-cyan-600 dark:text-cyan-400 truncate">${escapeHtml(e.poste)}</p>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="font-mono">${formatDateCH(e.date)}</span>
+                ${(e.adresse || e.lieu) ? `<span>• ${escapeHtml([e.adresse, e.lieu].filter(Boolean).join(', '))}</span>` : ''}
+                ${e.email ? `<span>• ${escapeHtml(e.email)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 sm:shrink-0 pl-9 sm:pl-0">
+            ${e.applied ? `
+              <button onclick="toggleJobRoomDone('${e.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
+                e.jobroomDone
+                  ? 'bg-emerald-600 border-emerald-500 text-white'
+                  : 'bg-sky-500/10 border-sky-400/35 text-sky-700 dark:text-sky-300 hover:bg-sky-600 hover:text-white'
+              }" title="Marquer cette candidature comme saisie dans Job-Room">
+                <i data-lucide="${e.jobroomDone ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i> ${e.jobroomDone ? 'Job-Room ✓' : 'Saisir Job-Room'}
+              </button>
+            ` : ''}
+            ${e.email ? `
+              <button onclick="openMailClient('${e.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/25 text-cyan-700 dark:text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition" title="Ouvrir un e-mail pré-rempli">
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i> Mail prêt
+              </button>
+            ` : ''}
+            ${e.url ? `
+              <a href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1 transition" title="Ouvrir le site / l'annonce">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            ` : ''}
+            <button onclick="openProofModal('${e.id}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-1 transition ${
+              e.proof
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+                : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }" title="Preuve / capture d'écran">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i>${e.proof ? ' Preuve ✓' : ''}
+            </button>
+            <button onclick="openEditModal('${e.id}')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 transition" title="Modifier">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="deleteEntry('${e.id}')" class="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== TAB 2: RADAR GENÈVE ====================
+    function toggleHideAlreadyAdded(val) {
+      state.hideAlreadyAdded = Boolean(val);
+      saveState();
+      renderRadar();
+    }
+
+    function toggleKeyword(kw) {
+      if (state.activeKeywords.includes(kw)) {
+        if (state.activeKeywords.length <= 1) {
+          showToast('Garde au moins un mot-clé actif');
+          return;
+        }
+        state.activeKeywords = state.activeKeywords.filter(k => k !== kw);
+      } else {
+        state.activeKeywords.push(kw);
+      }
+      saveState();
+      renderRadar();
+    }
+
+    function addCustomKeyword() {
+      const inp = document.getElementById('custom-keyword-input');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      if (!state.keywords.includes(val)) state.keywords.push(val);
+      if (!state.activeKeywords.includes(val)) state.activeKeywords.push(val);
+      inp.value = '';
+      saveState();
+      renderRadar();
+    }
+
+    function openJobPortal(portal) {
+      const q = encodeURIComponent(state.activeKeywords.join(' '));
+      const urls = {
+        jobup: `https://www.jobup.ch/fr/emplois/?location=Gen%C3%A8ve&term=${q}`,
+        gastrojob: `https://www.gastrojob.ch/fr/jobs?q=${q}&l=Gen%C3%A8ve`,
+        indeed: `https://ch.indeed.com/jobs?q=${q}&l=Gen%C3%A8ve%2C+GE&fromage=7`,
+        jobroom: `https://www.job-room.ch/job-search`,
+        linkedin: `https://www.linkedin.com/jobs/search/?keywords=${q}&location=Gen%C3%A8ve%2C%20Suisse&f_TPR=r604800`
+      };
+      window.open(urls[portal] || urls.jobup, '_blank', 'noopener,noreferrer');
+    }
+
+    function addLeadToTracker(idx) {
+      const lead = state.radarResults[idx];
+      if (!lead) return;
+      const d = new Date();
+      const targetDate = (d.getFullYear() === state.viewYear && d.getMonth() === state.viewMonth)
+        ? getTodayISO()
+        : `${state.viewYear}-${String(state.viewMonth + 1).padStart(2, '0')}-01`;
+
+      const recentDup = findRecentDuplicate(lead.entreprise, null, targetDate);
+
+      state.entries.unshift({
+        id: `ent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        entreprise: lead.entreprise || '',
+        poste: lead.poste || 'Barista / Serveur',
+        adresse: lead.adresse || '',
+        lieu: lead.lieu || '1204 Genève',
+        email: lead.email || '',
+        phone: lead.phone || '',
+        url: lead.url || '',
+        date: targetDate,
+        type: lead.type || 'Spontanée',
+        channel: lead.email ? 'E-mail' : 'Formulaire en ligne',
+        applied: false,
+        jobroomDone: false,
+        proof: ''
+      });
+      saveState();
+      renderQuotaCard();
+      renderRadar();
+      showToast(recentDup
+        ? `Ajouté (attention : déjà contacté il y a ${recentDup.daysAgo} j)`
+        : `${lead.entreprise} ajouté à tes recherches !`
+      );
+    }
+
+    function renderRadar() {
+      const chipsBox = document.getElementById('keyword-chips');
+      chipsBox.innerHTML = state.keywords.map(kw => {
+        const active = state.activeKeywords.includes(kw);
+        return `<button onclick="toggleKeyword('${kw.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition ${
+          active
+            ? 'bg-cyan-500/15 border-cyan-400 text-cyan-700 dark:text-cyan-300'
+            : 'bg-slate-100 dark:bg-slate-950/70 border-slate-200 dark:border-cyan-500/15 text-slate-500'
+        }">${escapeHtml(kw)}</button>`;
+      }).join('');
+
+      const hideChk = document.getElementById('toggle-hide-added');
+      if (hideChk) hideChk.checked = state.hideAlreadyAdded;
+
+      const currentMonthPrefix = getMonthKey(state.viewYear, state.viewMonth);
+      const currentMonthSet = new Set(
+        state.entries
+          .filter(e => String(e.date || '').startsWith(currentMonthPrefix))
+          .map(e => normalizeCompanyName(e.entreprise))
+      );
+
+      const visibleItems = state.radarResults
+        .map((r, idx) => {
+          const inCurrentMonth = currentMonthSet.has(normalizeCompanyName(r.entreprise));
+          const recentDup = inCurrentMonth ? null : findRecentDuplicate(r.entreprise);
+          return { r, idx, inCurrentMonth, recentDup };
+        })
+        .filter(item => !state.hideAlreadyAdded || (!item.inCurrentMonth && !item.recentDup));
+
+      document.getElementById('radar-results-title').textContent = state.radarTitle;
+      document.getElementById('radar-results-count').textContent = `${visibleItems.length} piste(s)`;
+
+      const grid = document.getElementById('radar-results-grid');
+      if (!visibleItems.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-8">Aucune nouvelle piste à afficher. Lance une recherche IA ci-dessus ou décoche « Masquer déjà ajoutés ».</div>`;
+        return;
+      }
+
+      grid.innerHTML = visibleItems.map(({ r, idx, inCurrentMonth, recentDup }) => `
+        <div class="hud-panel bg-white dark:bg-slate-900 border ${recentDup ? 'border-amber-500/45' : 'border-slate-200 dark:border-cyan-500/20'} rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-sm">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-sm font-bold leading-snug">${escapeHtml(r.entreprise)}</h4>
+              <span class="shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold ${
+                r.type === 'Annonce'
+                  ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                  : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+              }">${escapeHtml(r.type || 'Spontanée')}</span>
+            </div>
+            <p class="text-xs font-medium text-cyan-600 dark:text-cyan-400">${escapeHtml(r.poste || 'Barista / Serveur')}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml([r.adresse, r.lieu].filter(Boolean).join(', '))}</p>
+            ${r.email ? `<p class="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate">${escapeHtml(r.email)}</p>` : ''}
+            ${r.note ? `<p class="text-[11px] text-slate-400 italic">${escapeHtml(r.note)}</p>` : ''}
+            ${recentDup ? `<p class="text-[11px] text-amber-600 dark:text-amber-300 font-medium pt-0.5">⚠ Déjà contacté le ${formatDateCH(recentDup.entry.date)} (il y a ${recentDup.daysAgo} j)</p>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-cyan-500/15">
+            ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-cyan-400 flex items-center gap-1"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Site</a>` : '<span></span>'}
+            ${inCurrentMonth
+              ? `<span class="text-xs font-mono font-semibold text-emerald-500 flex items-center gap-1"><i data-lucide="check" class="w-3.5 h-3.5"></i> Déjà ce mois</span>`
+              : `<button onclick="addLeadToTracker(${idx})" class="px-3 py-1.5 rounded-xl ${recentDup ? 'bg-amber-600 hover:bg-amber-500' : 'bg-cyan-600 hover:bg-cyan-500'} text-white text-xs font-semibold flex items-center gap-1 transition"><i data-lucide="plus" class="w-3.5 h-3.5"></i> ${recentDup ? 'Ajouter quand même' : 'Ajouter'}</button>`
+            }
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== GEMINI AI HELPERS ====================
+    async function callGemini(prompt, useSearch = false) {
+      const key = (state.geminiApiKey || '').trim();
+      const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
+      let lastErr = '';
+
+      if (!key) {
+        throw new Error("Ajoute ta clé API Gemini gratuite dans l'onglet Réglages pour lancer la recherche IA.");
+      }
+
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+        const attempts = useSearch ? [true, false] : [false];
+        for (const withSearch of attempts) {
+          const body = { contents: [{ parts: [{ text: prompt }] }] };
+          if (withSearch) body.tools = [{ google_search: {} }];
+          else body.generationConfig = { responseMimeType: 'application/json' };
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
+          if (res.ok && text) return text;
+          lastErr = data.error?.message || `HTTP ${res.status}`;
+        }
+      }
+      throw new Error(lastErr || 'Erreur Gemini API');
+    }
+
+    function extractJsonObject(raw) {
+      const cleaned = String(raw || '')
+        .replace(new RegExp('\\x60\\x60\\x60json', 'gi'), '')
+        .replace(new RegExp('\\x60\\x60\\x60', 'g'), '')
+        .trim();
+      const s = cleaned.indexOf('{');
+      const e = cleaned.lastIndexOf('}');
+      if (s === -1 || e === -1) throw new Error('Format JSON non reconnu');
+      return JSON.parse(cleaned.slice(s, e + 1));
+    }
+
+    async function runAIRadarSearch(mode) {
+      const statusBox = document.getElementById('radar-status');
+      const statusTxt = document.getElementById('radar-status-text');
+      const btnJobs = document.getElementById('btn-ai-jobs');
+      const btnSpont = document.getElementById('btn-ai-spont');
+
+      statusBox.classList.remove('hidden');
+      if (btnJobs) btnJobs.disabled = true;
+      if (btnSpont) btnSpont.disabled = true;
+
+      const kws = state.activeKeywords.join(', ');
+      const exclude = state.entries.map(e => e.entreprise).filter(Boolean).slice(0, 40).join(', ');
+
+      statusTxt.textContent = mode === 'annonces'
+        ? `Recherche Web de 20 offres récentes (${kws}) dans le canton de Genève...`
+        : `Recherche de 20 cafés / restaurants à Genève pour candidatures spontanées...`;
+
+      try {
+        const prompt = mode === 'annonces'
+          ? `Recherche sur le web 20 offres d'emploi RÉCENTES et actives dans le canton de Genève (Suisse) pour les postes suivants : ${kws}.
+Exclus ces entreprises déjà contactées : ${exclude || 'aucune'}.
+Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) contenant un tableau "results" avec jusqu'à 20 entrées :
+{"results":[{"entreprise":"","poste":"","adresse":"","lieu":"1204 Genève","email":"","phone":"","url":"https://...","type":"Annonce","note":"Courte info (taux %, source)"}]}`
+          : `Trouve 20 vrais cafés, coffee shops, boulangeries-cafés, brasseries ou hôtels-restaurants dans le canton de Genève (Suisse : Genève, Carouge, Eaux-Vives, Plainpalais, Champel, Pâquis, Meyrin, Vernier, Lancy) pertinents pour une candidature spontanée de ${kws}.
+Exclus impérativement ces établissements déjà dans ma liste : ${exclude || 'aucun'}.
+Indique pour chacun leur vraie adresse, NPA genevois, site web et e-mail de contact/recrutement si connu.
+Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) avec 20 éléments :
+{"results":[{"entreprise":"","poste":"Barista / Serveur","adresse":"","lieu":"1205 Genève","email":"","phone":"","url":"https://...","type":"Spontanée","note":"Quartier / ambiance"}]}`;
+
+        const raw = await callGemini(prompt, true);
+        const parsed = extractJsonObject(raw);
+        const list = Array.isArray(parsed.results) ? parsed.results : [];
+        if (!list.length) throw new Error('Aucun résultat retourné');
+
+        state.radarResults = list;
+        state.radarTitle = mode === 'annonces'
+          ? `Résultats IA — Annonces récentes Genève (${kws})`
+          : `Résultats IA — Pistes spontanées Genève (${kws})`;
+        renderRadar();
+        showToast(`${list.length} pistes trouvées à Genève !`);
+      } catch (e) {
+        showToast(e.message || 'Erreur lors de la recherche IA');
+      } finally {
+        statusBox.classList.add('hidden');
+        if (btnJobs) btnJobs.disabled = false;
+        if (btnSpont) btnSpont.disabled = false;
+      }
+    }
+
+    async function extractAdWithAI() {
+      const rawText = (document.getElementById('paste-ad-input')?.value || '').trim();
+      if (!rawText) {
+        showToast("Colle d'abord le texte d'une annonce");
+        return;
+      }
+
+      const btn = document.getElementById('btn-extract-ad');
+      if (btn) btn.disabled = true;
+
+      try {
+        if ((state.geminiApiKey || '').trim()) {
+          const prompt = `Extrais les informations de cette annonce d'emploi (Suisse / Genève) et renvoie UNIQUEMENT un objet JSON valide :
+{"entreprise":"","poste":"","adresse":"","lieu":"1204 Genève","email":"","phone":"","url":"","type":"Annonce"}
+
+TEXTE DE L'ANNONCE :
+${rawText.slice(0, 4000)}`;
+          const raw = await callGemini(prompt, false);
+          const parsed = extractJsonObject(raw);
+          openAddModal(parsed);
+          document.getElementById('paste-ad-input').value = '';
+          showToast('Annonce extraite par IA !');
+        } else {
+          // Local regex fallback (works offline without API key)
+          const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+          const urlMatch = rawText.match(/https?:\/\/[^\s]+/);
+          const phoneMatch = rawText.match(/(?:\+41|0)\s?\d{2}\s?\d{3}\s?\d{2}\s?\d{2}/);
+          const npaMatch = rawText.match(/\b12\d{2}\s+[A-Za-zÀ-ÿ\-]+/);
+          const firstLine = rawText.split('\n').map(l => l.trim()).find(Boolean) || '';
+          openAddModal({
+            entreprise: '',
+            poste: firstLine.slice(0, 60),
+            adresse: '',
+            lieu: npaMatch ? npaMatch[0] : '1204 Genève',
+            email: emailMatch ? emailMatch[0] : '',
+            phone: phoneMatch ? phoneMatch[0] : '',
+            url: urlMatch ? urlMatch[0] : '',
+            type: 'Annonce'
+          });
+          showToast('Infos extraites (mode rapide sans clé IA)');
+        }
+      } catch (e) {
+        showToast(e.message || "Erreur d'extraction");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ==================== TAB 3: MODE JOB-ROOM EXPRESS ====================
+    function renderJobRoom() {
+      const box = document.getElementById('jobroom-list');
+      const applied = getEntriesForCurrentMonth().filter(e => e.applied);
+
+      if (!applied.length) {
+        box.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold">Aucune candidature postulée ce mois</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Coche tes candidatures envoyées dans <strong>Mes recherches</strong> pour les préparer ici en copier-coller express.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fieldBtn = (label, val) => {
+        const safe = String(val || '').trim();
+        return `
+          <button type="button" onclick="copyTextToClipboard('${safe.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', this)" class="text-left p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 hover:border-cyan-400 transition group min-w-0">
+            <div class="flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-cyan-300/60">
+              <span>${label}</span>
+              <i data-lucide="copy" class="w-3 h-3 opacity-40 group-hover:opacity-100 text-cyan-400"></i>
+            </div>
+            <div class="text-xs font-semibold truncate mt-0.5 ${safe ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 italic'}">${escapeHtml(safe || '—')}</div>
+          </button>
+        `;
+      };
+
+      box.innerHTML = applied.map((e, i) => `
+        <div class="hud-panel bg-white dark:bg-slate-900 border ${e.jobroomDone ? 'border-emerald-500/40 opacity-75' : 'border-slate-200 dark:border-cyan-500/25'} rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-700 dark:text-cyan-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+              <h3 class="text-sm font-bold truncate">${escapeHtml(e.entreprise)}</h3>
+              <span class="text-xs font-mono text-slate-400">• ${formatDateCH(e.date)}</span>
+            </div>
+            <button onclick="toggleJobRoomDone('${e.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+              e.jobroomDone
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 hover:bg-cyan-600 hover:text-white text-slate-700 dark:text-slate-200'
+            }">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ${e.jobroomDone ? 'Saisi dans Job-Room ✓' : 'Marquer saisi'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            ${fieldBtn('Date', formatDateCH(e.date))}
+            ${fieldBtn('Entreprise', e.entreprise)}
+            ${fieldBtn('Poste', e.poste)}
+            ${fieldBtn('Adresse', e.adresse)}
+            ${fieldBtn('NPA / Lieu', e.lieu)}
+            ${fieldBtn('Contact / Mail', e.email || e.url || e.phone)}
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== TAB 4: RÉGLAGES & BACKUP ====================
+    function renderSettings() {
+      document.getElementById('set-quota').value = state.quota;
+      document.getElementById('set-signature').value = state.signature;
+      document.getElementById('set-mail-subject').value = state.mailSubject;
+      document.getElementById('set-mail-body').value = state.mailBody;
+      document.getElementById('set-gemini-key').value = state.geminiApiKey;
+    }
+
+    function saveSettings() {
+      state.quota = Math.max(1, parseInt(document.getElementById('set-quota').value, 10) || 10);
+      state.signature = document.getElementById('set-signature').value.trim();
+      state.mailSubject = document.getElementById('set-mail-subject').value.trim();
+      state.mailBody = document.getElementById('set-mail-body').value;
+      state.geminiApiKey = document.getElementById('set-gemini-key').value.trim();
+      saveState();
+      renderMonthHeader();
+      renderQuotaCard();
+      showToast('Réglages enregistrés ✓');
+    }
+
+    function exportMonthCSV() {
+      const list = getEntriesForCurrentMonth();
+      const header = 'Date,Entreprise,Poste,Adresse,Lieu,Email,Telephone,Lien,Type,Moyen,Postule,Saisi_JobRoom\n';
+      const rows = list.map(e =>
+        [
+          formatDateCH(e.date), e.entreprise, e.poste, e.adresse, e.lieu,
+          e.email, e.phone, e.url, e.type, e.channel,
+          e.applied ? 'Oui' : 'Non', e.jobroomDone ? 'Oui' : 'Non'
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `friday-recherches-${getMonthKey(state.viewYear, state.viewMonth)}.csv`;
+      a.click();
+      showToast('Export CSV téléchargé');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify({
+        quota: state.quota,
+        signature: state.signature,
+        mailSubject: state.mailSubject,
+        mailBody: state.mailBody,
+        keywords: state.keywords,
+        entries: state.entries
+      }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `friday-backup-${getTodayISO()}.json`;
+      a.click();
+      showToast('Sauvegarde JSON téléchargée');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const d = JSON.parse(ev.target.result);
+          if (Array.isArray(d.entries)) state.entries = d.entries;
+          if (Number(d.quota) > 0) state.quota = Number(d.quota);
+          if (typeof d.signature === 'string') state.signature = d.signature;
+          if (typeof d.mailSubject === 'string') state.mailSubject = d.mailSubject;
+          if (typeof d.mailBody === 'string') state.mailBody = d.mailBody;
+          if (Array.isArray(d.keywords) && d.keywords.length) state.keywords = d.keywords;
+          saveState();
+          renderAll();
+          showToast('Sauvegarde restaurée ✓');
+        } catch (err) {
+          showToast('Fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ==================== ADD / EDIT MODAL ====================
+    function openAddModal(prefill = null) {
+      document.getElementById('entry-form').reset();
+      document.getElementById('f-id').value = '';
+      document.getElementById('modal-title').textContent = 'Nouvelle recherche';
+      document.getElementById('f-date').value = getTodayISO();
+      document.getElementById('f-lieu').value = '1204 Genève';
+      if (prefill) {
+        if (prefill.entreprise) document.getElementById('f-entreprise').value = prefill.entreprise;
+        if (prefill.poste) document.getElementById('f-poste').value = prefill.poste;
+        if (prefill.adresse) document.getElementById('f-adresse').value = prefill.adresse;
+        if (prefill.lieu) document.getElementById('f-lieu').value = prefill.lieu;
+        if (prefill.email) document.getElementById('f-email').value = prefill.email;
+        if (prefill.phone) document.getElementById('f-phone').value = prefill.phone;
+        if (prefill.url) document.getElementById('f-url').value = prefill.url;
+        if (prefill.type) document.getElementById('f-type').value = prefill.type;
+      }
+      document.getElementById('entry-modal').classList.remove('hidden');
+      checkModalDuplicate();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openEditModal(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('f-id').value = e.id;
+      document.getElementById('modal-title').textContent = `Modifier — ${e.entreprise}`;
+      document.getElementById('f-entreprise').value = e.entreprise || '';
+      document.getElementById('f-poste').value = e.poste || '';
+      document.getElementById('f-adresse').value = e.adresse || '';
+      document.getElementById('f-lieu').value = e.lieu || '';
+      document.getElementById('f-email').value = e.email || '';
+      document.getElementById('f-phone').value = e.phone || '';
+      document.getElementById('f-url').value = e.url || '';
+      document.getElementById('f-date').value = e.date || getTodayISO();
+      document.getElementById('f-type').value = e.type || 'Annonce';
+      document.getElementById('f-channel').value = e.channel || 'E-mail';
+      document.getElementById('f-applied').checked = Boolean(e.applied);
+      document.getElementById('f-jobroom').checked = Boolean(e.jobroomDone);
+      document.getElementById('entry-modal').classList.remove('hidden');
+      checkModalDuplicate();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAddModal() {
+      document.getElementById('entry-modal').classList.add('hidden');
+    }
+
+    function saveEntryFromModal(event) {
+      event.preventDefault();
+      const id = document.getElementById('f-id').value;
+      const existing = id ? state.entries.find(x => x.id === id) : null;
+      const data = {
+        id: id || `ent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        entreprise: document.getElementById('f-entreprise').value.trim(),
+        poste: document.getElementById('f-poste').value.trim(),
+        adresse: document.getElementById('f-adresse').value.trim(),
+        lieu: document.getElementById('f-lieu').value.trim(),
+        email: document.getElementById('f-email').value.trim(),
+        phone: document.getElementById('f-phone').value.trim(),
+        url: document.getElementById('f-url').value.trim(),
+        date: document.getElementById('f-date').value || getTodayISO(),
+        type: document.getElementById('f-type').value,
+        channel: document.getElementById('f-channel').value,
+        applied: document.getElementById('f-applied').checked,
+        jobroomDone: document.getElementById('f-jobroom').checked,
+        proof: existing?.proof || ''
+      };
+
+      if (existing) {
+        const idx = state.entries.findIndex(x => x.id === id);
+        state.entries[idx] = data;
+      } else {
+        state.entries.unshift(data);
+      }
+
+      saveState();
+      closeAddModal();
+      renderAll();
+      showToast(existing ? 'Recherche mise à jour ✓' : 'Recherche ajoutée ✓');
+    }
+
+    // ==================== PROOF SCREENSHOT MODAL ====================
+    function openProofModal(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      state.activeProofEntryId = id;
+      document.getElementById('proof-modal-title').textContent = `Preuve — ${e.entreprise}`;
+      renderProofPreview();
+      document.getElementById('proof-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeProofModal() {
+      state.activeProofEntryId = null;
+      document.getElementById('proof-modal').classList.add('hidden');
+    }
+
+    function renderProofPreview() {
+      const e = state.entries.find(x => x.id === state.activeProofEntryId);
+      const area = document.getElementById('proof-preview-area');
+      const delBtn = document.getElementById('btn-delete-proof');
+      if (!e || !area) return;
+
+      if (e.proof) {
+        area.innerHTML = `<img src="${e.proof}" class="max-h-[55vh] rounded-lg object-contain" alt="Preuve" />`;
+        delBtn.classList.remove('hidden');
+      } else {
+        area.innerHTML = `
+          <i data-lucide="image" class="w-8 h-8 text-slate-400 mb-2"></i>
+          <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Aucune capture enregistrée</p>
+          <p class="text-[11px] text-slate-400 mt-1">Fais <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">Cmd/Ctrl + V</kbd> ici ou importe une image.</p>
+        `;
+        delBtn.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function compressImage(dataUrl, maxDim = 900) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    async function setProofImage(dataUrl) {
+      const e = state.entries.find(x => x.id === state.activeProofEntryId);
+      if (!e) return;
+      e.proof = await compressImage(dataUrl, 900);
+      saveState();
+      renderProofPreview();
+      renderTracker();
+      showToast('Preuve archivée ✓');
+    }
+
+    function handleProofUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => setProofImage(ev.target.result);
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeCurrentProof() {
+      const e = state.entries.find(x => x.id === state.activeProofEntryId);
+      if (!e) return;
+      e.proof = '';
+      saveState();
+      renderProofPreview();
+      renderTracker();
+      showToast('Preuve supprimée');
+    }
+
+    document.addEventListener('paste', (event) => {
+      if (!state.activeProofEntryId) return;
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          const reader = new FileReader();
+          reader.onload = (ev) => setProofImage(ev.target.result);
+          reader.readAsDataURL(file);
+          break;
+        }
+      }
+    });
+
+    // ==================== BOOTSTRAP ====================
+    function renderAll() {
+      renderMonthHeader();
+      renderQuotaCard();
+      switchTab(state.activeTab);
+    }
+
+    window.onload = function () {
+      loadState();
+      applyTheme();
+      renderAll();
+
+      window.addEventListener('offline', () => updateSyncUI(false, 'Hors-ligne'));
+      window.addEventListener('online', () => {
+        if (state.currentUser && state.pendingCloudSync) syncToCloud(true);
+        else if (state.currentUser) updateSyncUI(true, 'Sync ✓');
+      });
+
+      if (fbAuth) {
+        fbAuth.languageCode = 'fr';
+        fbAuth.onAuthStateChanged(async (user) => {
+          if (user) {
+            state.currentUser = user;
+            updateSyncUI(true, 'Sync...');
+            await loadFromCloud(user);
+          } else {
+            state.currentUser = null;
+            updateSyncUI(false, 'Local');
+          }
+        });
+      }
+
+      ['entry-modal', 'proof-modal', 'auth-modal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('mousedown', (ev) => {
+            if (ev.target === el) {
+              if (id === 'entry-modal') closeAddModal();
+              else if (id === 'proof-modal') closeProofModal();
+              else closeAuthModal();
+            }
+          });
+        }
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') {
+          closeAddModal();
+          closeProofModal();
+          closeAuthModal();
+        }
+      });
+    };
+  </script>
+</body>
+</html>
